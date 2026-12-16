@@ -16,6 +16,13 @@ crash.*.log
 *.tfvars
 *.tfvars.json
 
+# Per-env tfvars hold only non-secret values by design (secrets live in Key Vault), so commit them.
+!envs/*/terraform.tfvars
+
+# Saved plans: binary, can contain sensitive values
+*.tfplan
+tfplan
+
 # Ignore override files as they are usually used to override resources locally and so
 # are not checked in
 override.tf
