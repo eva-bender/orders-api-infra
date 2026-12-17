@@ -9,6 +9,8 @@ Facts I could not verify from the brief. If one is wrong, the design changes as 
 - The database already exists and is owned by another team or module; this repo only stores its connection details in Key Vault.
 - CI/CD runs on GitHub Actions and authenticates to Azure with OIDC federation (no stored secrets).
 - The existing Terraform state storage account is shared by all environments (the brief lists one); it has shared-key access disabled and blob versioning + soft delete enabled, so state can be recovered.
+- Shared resources (Log Analytics workspace, ACR) may live in a separate shared subscription, so they are referenced by resource ID instead of looked up with a data source. Per-environment resources (AKS, VNet) are looked up by name..
+- New resources are created in the same region as the environment's AKS cluster (read from the cluster, not configured separately).
 
 
 ## Design decisions
