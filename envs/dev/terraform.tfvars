@@ -19,3 +19,9 @@ tags = {
   owner       = "orders-team"
   cost_center = "placeholder"
 }
+
+# APIM
+apim_sku_name                       = "Developer_1"
+apim_publisher_email                = "platform-team@example.com"
+orders_api_backend_url              = "https://orders-api.dev.internal.example.com"
+partner_rate_limit_calls_per_minute = 100
