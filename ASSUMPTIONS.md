@@ -3,13 +3,12 @@
 ## Assumptions
 Facts I could not verify from the brief. If one is wrong, the design changes as noted.
 
-- Each environment has its own subscription; the Terraform state storage account is reachable from all three, with a separate state file per environment.
-- The AKS clusters have the Azure Key Vault Secrets Store CSI driver add-on enabled. If not, it is a one-line change on the cluster, owned by the platform team.
+- Each environment has its own subscription.
 - The existing VNet has a subnet available for private endpoints.
 - The database already exists and is owned by another team or module; this repo only stores its connection details in Key Vault.
 - CI/CD runs on GitHub Actions and authenticates to Azure with OIDC federation (no stored secrets).
 - The existing Terraform state storage account is shared by all environments (the brief lists one); it has shared-key access disabled and blob versioning + soft delete enabled, so state can be recovered.
-- Shared resources (Log Analytics workspace, ACR) may live in a separate shared subscription, so they are referenced by resource ID instead of looked up with a data source. Per-environment resources (AKS, VNet) are looked up by name..
+- Shared resources (Log Analytics workspace, ACR) may live in a separate shared subscription, so they are referenced by resource ID instead of looked up with a data source. Per-environment resources (AKS, VNet) are looked up by name.
 - New resources are created in the same region as the environment's AKS cluster (read from the cluster, not configured separately).
 
 
