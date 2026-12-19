@@ -6,8 +6,54 @@
 # SKELETON: implemented in full in v1.0.0 of this module.
 # Planned resources:
 #
-# resource "azurerm_key_vault" "this"                                  # RBAC mode, purge protection, public access off
-# resource "azurerm_private_endpoint" "key_vault"                      # private IP in the VNet for the vault
+locals {
+  # This module serves the Orders API: names are <type>-orders-api-<env>
+  name = "orders-api-${var.environment}"
+}
+
+# ---------------------------------------------------------------------------
+# Key Vault: secret values (DB connection string, partner webhook secret)
+# ---------------------------------------------------------------------------
+
+resource "azurerm_key_vault" "this" {
+  name                = "kv-${local.name}" # globally unique, 3-24 chars
+  location            = var.location
+  resource_group_name = var.resource_group_name
+  tenant_id           = var.tenant_id
+  sku_name            = "standard"
+  tags                = var.tags
+
+  rbac_authorization_enabled    = true  # access via Azure RBAC roles, not legacy access policies
+  purge_protection_enabled      = true  # deleted vaults/secrets can't be purged early: protects against malicious or accidental loss
+  soft_delete_retention_days    = 90    # deleted secrets are recoverable for 90 days
+  public_network_access_enabled = false # reachable only through the private endpoint
+
+  network_acls {
+    default_action = "Deny"
+    bypass         = "None" # no exception for "trusted Azure services"
+  }
+}
+
+# Private IP for the vault inside the VNet, registered in the central privatelink DNS zone
+resource "azurerm_private_endpoint" "key_vault" {
+  name                = "pe-kv-${local.name}"
+  location            = var.location
+  resource_group_name = var.resource_group_name
+  subnet_id           = var.private_endpoint_subnet_id
+  tags                = var.tags
+
+  private_service_connection {
+    name                           = "psc-kv-${local.name}"
+    private_connection_resource_id = azurerm_key_vault.this.id
+    subresource_names              = ["vault"] # which part of the resource to connect to
+    is_manual_connection           = false     # same tenant: approved automatically
+  }
+
+  private_dns_zone_group {
+    name                 = "default"
+    private_dns_zone_ids = [var.key_vault_private_dns_zone_id]
+  }
+}
 # resource "azurerm_app_configuration" "this"                          # one store per env; local auth (access keys) off, public access off
 # resource "azurerm_private_endpoint" "app_configuration"              # private IP in the VNet for the store
 # resource "azurerm_user_assigned_identity" "workload"                 # the Orders API pod's identity

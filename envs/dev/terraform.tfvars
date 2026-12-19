@@ -31,7 +31,7 @@ key_vault_private_dns_zone_id         = "/subscriptions/33333333-3333-3333-3333-
 app_configuration_private_dns_zone_id = "/subscriptions/33333333-3333-3333-3333-333333333333/resourceGroups/rg-dns/providers/Microsoft.Network/privateDnsZones/privatelink.azconfig.io"
 
 # Writers (placeholders): the DevOps group and the dev config pipeline's identity
-secrets_officer_principal_ids = ["aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"]  # DevOps group
+secrets_officer_principal_ids = ["aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"] # DevOps group
 config_writer_principal_ids = [
   "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb", # dev config pipeline
   "ffffffff-ffff-ffff-ffff-ffffffffffff", # developers group (direct edits allowed in dev only)

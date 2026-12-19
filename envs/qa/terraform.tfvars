@@ -33,5 +33,5 @@ app_configuration_private_dns_zone_id = "/subscriptions/33333333-3333-3333-3333-
 
 # Writers (placeholders): the DevOps group and the dev config pipeline's identity
 # qa
-secrets_officer_principal_ids = ["aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"]  # DevOps group
-config_writer_principal_ids   = ["cccccccc-cccc-cccc-cccc-cccccccccccc"]  # QA config pipeline only
+secrets_officer_principal_ids = ["aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"] # DevOps group
+config_writer_principal_ids   = ["cccccccc-cccc-cccc-cccc-cccccccccccc"] # QA config pipeline only
