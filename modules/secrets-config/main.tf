@@ -112,7 +112,44 @@ resource "azurerm_federated_identity_credential" "workload" {
   subject                   = "system:serviceaccount:${var.kubernetes_namespace}:${var.service_account_name}" # for whom: orders/orders-api
   audience                  = ["api://AzureADTokenExchange"]                                                  # what the token is for: exchange at Entra
 }
-# resource "azurerm_role_assignment" "workload_app_config_reader"      # pod identity: App Configuration Data Reader
-# resource "azurerm_role_assignment" "workload_secrets_user"           # pod identity: Key Vault Secrets User (the SDK resolves KV references)
+
+# ---------------------------------------------------------------------------
+# Access: the pod reads, named writers write. Nobody else has data access.
+# ---------------------------------------------------------------------------
+
+# Pod: read config keys
+resource "azurerm_role_assignment" "workload_app_config_reader" {
+  scope                = azurerm_app_configuration.this.id
+  role_definition_name = "App Configuration Data Reader"
+  principal_id         = azurerm_user_assigned_identity.workload.principal_id
+  principal_type       = "ServicePrincipal" # managed identities are service principals; avoids a lookup race right after creation
+}
+
+# Pod: read secret values (the SDK resolves Key Vault references itself)
+resource "azurerm_role_assignment" "workload_secrets_user" {
+  scope                = azurerm_key_vault.this.id
+  role_definition_name = "Key Vault Secrets User"
+  principal_id         = azurerm_user_assigned_identity.workload.principal_id
+  principal_type       = "ServicePrincipal"
+}
+
+# Writers: set secret values (one role assignment per principal ID)
+resource "azurerm_role_assignment" "secrets_officers" {
+  for_each = toset(var.secrets_officer_principal_ids)
+
+  scope                = azurerm_key_vault.this.id
+  role_definition_name = "Key Vault Secrets Officer"
+  principal_id         = each.value
+}
+
+# Writers: write config keys (the config pipeline; developers too in dev)
+resource "azurerm_role_assignment" "config_writers" {
+  for_each = toset(var.config_writer_principal_ids)
+
+  scope                = azurerm_app_configuration.this.id
+  role_definition_name = "App Configuration Data Owner"
+  principal_id         = each.value
+}
+
 # resource "azurerm_monitor_diagnostic_setting" "key_vault"            # audit logs (who read which secret) -> Log Analytics
 # resource "azurerm_monitor_diagnostic_setting" "app_configuration"    # audit logs -> Log Analytics
