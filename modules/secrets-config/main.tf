@@ -2,10 +2,7 @@
 # config and secrets at runtime: App Configuration (non-secret config + Key Vault references),
 # Key Vault (secret values), the pod's managed identity (Workload Identity) and its access.
 # The pod's ConfigMap holds only the App Configuration endpoint and the label to load.
-#
-# SKELETON: implemented in full in v1.0.0 of this module.
-# Planned resources:
-#
+
 locals {
   # This module serves the Orders API: names are <type>-orders-api-<env>
   name = "orders-api-${var.environment}"
