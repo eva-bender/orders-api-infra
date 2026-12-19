@@ -6,7 +6,7 @@ apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: orders-api
-  namespace: orders
+  namespace: orders-api
   annotations:
     azure.workload.identity/client-id: "<workload_identity_client_id>" # terraform output
 ---
@@ -14,7 +14,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: orders-api-config
-  namespace: orders
+  namespace: orders-api
 data:
   # Not secret: reading the store requires the pod's identity
   AppConfig__Endpoint: "<app_configuration_endpoint>" # terraform output
@@ -24,7 +24,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: orders-api
-  namespace: orders
+  namespace: orders-api
 spec:
   replicas: 3
   selector:
@@ -36,7 +36,7 @@ spec:
         app: orders-api
         azure.workload.identity/use: "true" # webhook injects AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_FEDERATED_TOKEN_FILE + the token
     spec:
-      serviceAccountName: orders-api # must match the federated credential subject: system:serviceaccount:orders:orders-api
+      serviceAccountName: orders-api # must match the federated credential subject: system:serviceaccount:orders-api:orders-api
       containers:
         - name: orders-api
           image: "<acr>.azurecr.io/orders-api:<tag>"

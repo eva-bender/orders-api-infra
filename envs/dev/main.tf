@@ -22,7 +22,7 @@ locals {
   location = data.azurerm_kubernetes_cluster.this.location # same region as the pods
 
   # Kubernetes identity of the app: the same in every environment
-  kubernetes_namespace = "orders"
+  kubernetes_namespace = "orders-api"
   service_account_name = "orders-api"
 
   # Env tags last: merge() lets later maps win, so tfvars can't override these
