@@ -94,7 +94,7 @@ Every role is scoped to a single vault or store. The vault is reachable only fro
 
 The reference is promoted; the value never is. Prod's database password must never be dev's.
 
-1. Add: the developer adds code that reads the new key, and a PR adds a Key Vault reference for it to `config/dev.json`. A secret writer sets the dev value in the dev vault.
+1. Add: a secret writer sets the dev value in the dev vault, then a PR adds a Key Vault reference for it to `config/dev.json`, and the developer's code reads the new key.
 2. Promote: the same reference goes into `config/qa.json`, then `config/prod.json`, through PRs. Each environment's secret owner sets that environment's value. A missing value fails the deployment at startup, not later.
 3. Rotate: add a new version of the secret in Key Vault. References are versionless, so the app picks up the new version on its next refresh or rolling restart, with no code or config change. For the partner webhook secret, accept the old and new values during an overlap window while the partner switches. Secrets can get expiry dates and alerts before they expire.
 
