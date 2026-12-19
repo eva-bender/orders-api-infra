@@ -54,8 +54,44 @@ resource "azurerm_private_endpoint" "key_vault" {
     private_dns_zone_ids = [var.key_vault_private_dns_zone_id]
   }
 }
-# resource "azurerm_app_configuration" "this"                          # one store per env; local auth (access keys) off, public access off
-# resource "azurerm_private_endpoint" "app_configuration"              # private IP in the VNet for the store
+
+# ---------------------------------------------------------------------------
+# App Configuration: non-secret config + Key Vault references
+# ---------------------------------------------------------------------------
+
+resource "azurerm_app_configuration" "this" {
+  name                = "appcs-${local.name}" # globally unique
+  location            = var.location
+  resource_group_name = var.resource_group_name
+  sku                 = "standard" # free tier has no private endpoints and no SLA
+  tags                = var.tags
+
+  local_auth_enabled         = false      # no access keys / connection strings: Entra ID + RBAC only
+  public_network_access      = "Disabled" # reachable only through the private endpoint
+  purge_protection_enabled   = true       # deleted stores can't be purged early
+  soft_delete_retention_days = 7          # deleted stores are recoverable for 7 days (the maximum)
+}
+
+# Private IP for the store inside the VNet, registered in the central privatelink DNS zone
+resource "azurerm_private_endpoint" "app_configuration" {
+  name                = "pe-appcs-${local.name}"
+  location            = var.location
+  resource_group_name = var.resource_group_name
+  subnet_id           = var.private_endpoint_subnet_id
+  tags                = var.tags
+
+  private_service_connection {
+    name                           = "psc-appcs-${local.name}"
+    private_connection_resource_id = azurerm_app_configuration.this.id
+    subresource_names              = ["configurationStores"]
+    is_manual_connection           = false
+  }
+
+  private_dns_zone_group {
+    name                 = "default"
+    private_dns_zone_ids = [var.app_configuration_private_dns_zone_id]
+  }
+}
 # resource "azurerm_user_assigned_identity" "workload"                 # the Orders API pod's identity
 # resource "azurerm_federated_identity_credential" "workload"          # trust: AKS OIDC issuer + system:serviceaccount:<ns>:<sa>
 # resource "azurerm_role_assignment" "workload_app_config_reader"      # pod identity: App Configuration Data Reader
