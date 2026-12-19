@@ -1,8 +1,7 @@
 provider "azurerm" {
-  features {} # required by azurerm, even when empty
+  features {}
 
-  # Required since azurerm 4.0. Makes the target subscription explicit,
-  # so you never deploy into whatever `az login` happened to default to.
+  # Explicit target: never whatever subscription `az login` defaulted to
   subscription_id = var.subscription_id
 }
 

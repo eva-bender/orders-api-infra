@@ -25,7 +25,7 @@ locals {
   kubernetes_namespace = "orders-api"
   service_account_name = "orders-api"
 
-  # Env tags last: merge() lets later maps win, so tfvars can't override these
+  # Env tags last, so tfvars can't override them
   tags = merge(var.tags, {
     service     = local.service
     environment = var.environment
