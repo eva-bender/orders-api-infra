@@ -2,7 +2,7 @@
 
 Terraform for the Orders API: a containerized REST API running on the existing AKS clusters, exposed through API Management, with configuration in App Configuration and secrets in Key Vault.
 
-The repository covers dev, QA and prod. The `secrets-config` module is implemented in full; the other modules are skeletons with real inputs and outputs and their planned resources listed as comments. Nothing here needs an Azure account to check: every environment passes `terraform init -backend=false` and `terraform validate`.
+The repository covers dev, QA and prod. The `secrets-config` module is implemented in full; the other modules are skeletons with real inputs and outputs and their planned resources listed as comments. Nothing here needs an Azure account to check locally: every environment passes `terraform init -backend=false` and `terraform validate` (init downloads the pinned modules from this GitHub repository).
 
 ## Repository layout
 
@@ -48,7 +48,7 @@ terraform validate
 
 ## Config and secrets
 
-Today everything is in `appsettings.json`. The recommendation: split config from secrets, keep both out of Git and out of the container image, and let the pod fetch them at runtime with its own identity.
+Today everything is in `appsettings.json`, so the secrets end up in Git history and in every container image built from it. The recommendation: split config from secrets, keep both out of Git and out of the container image, and let the pod fetch them at runtime with its own identity.
 
 ### Where config and secrets live, and how they reach the pod
 
@@ -96,9 +96,9 @@ The reference is promoted; the value never is. Prod's database password must nev
 
 1. Add: the developer adds code that reads the new key, and a PR adds a Key Vault reference for it to `config/dev.json`. A secret writer sets the dev value in the dev vault.
 2. Promote: the same reference goes into `config/qa.json`, then `config/prod.json`, through PRs. Each environment's secret owner sets that environment's value. A missing value fails the deployment at startup, not later.
-3. Rotate: add a new version of the secret in Key Vault. References are versionless, so the app picks up the new version on its next refresh or rolling restart, with no code or config change. For the partner webhook secret, accept the old and new values during an overlap window while the partner switches. Secrets get expiry dates and alerts before they expire.
+3. Rotate: add a new version of the secret in Key Vault. References are versionless, so the app picks up the new version on its next refresh or rolling restart, with no code or config change. For the partner webhook secret, accept the old and new values during an overlap window while the partner switches. Secrets can get expiry dates and alerts before they expire.
 
-The best rotation is none: the database supports Entra ID authentication, so the target state is the pod connecting with its managed identity and no password at all.
+The best rotation is none: assuming the database supports Entra ID authentication (Azure SQL and PostgreSQL do), the target state is the pod connecting with its managed identity and no password at all.
 
 ### What changes for the developer
 
@@ -126,9 +126,9 @@ One app registration represents the API. Every caller has its own app registrati
 
 APIM is the front door: it checks every token, counts partner calls, and routes by version.
 
-1. Check (`validate-jwt`): valid signature (Entra's public keys), issuer = our tenant, audience = the Orders API. Otherwise 401.
+1. Check (`validate-jwt`): valid signature (Entra's public keys), issuer = our tenant, audience = the Orders API. Otherwise 401. The token must also carry the user scope (`scp` = `Orders.ReadWrite`) or the partner role (`roles` = `Orders.Partner`). Otherwise 403.
 2. Count (`rate-limit-by-key`): only for partner tokens (`roles` contains `Orders.Partner`), keyed on the partner's client ID (`azp`). Over the limit: 429. Users are not rate-limited.
-3. Route: `/orders/v1` goes to the v1 API in a version set (URL segment scheme), which forwards to the private AKS ingress. v2 is added later as a second API in the same version set.
+3. Route: `/orders/v1` goes to the v1 API in a version set (URL segment scheme), which forwards to the private AKS ingress. v2 is added later as a second API in the same version set. The AKS ingress is private, so callers can't bypass APIM.
 
 ### How the pod authenticates to Azure
 
@@ -157,23 +157,23 @@ Instead, I recommend the API stores files in Azure Blob Storage (the `storage` m
 - Downloads are streamed through the API, which checks the caller's access on every request; the storage account stays private-only.
 
 ### Further considerations
-- Retention - a lifecycle management policy moves old documents to a cheaper storage tier and deletes them after the business or legal retention period.
-- Malware scanning - Microsoft Defender for Storage scans every upload, and the API serves only files marked clean.
+- Retention: a lifecycle management policy moves old documents to a cheaper storage tier and deletes them after the business or legal retention period.
+- Malware scanning: Microsoft Defender for Storage scans every upload, and the API serves only files marked clean.
 
 ## Bonus 2: GitOps deployment
 
-Interview discussion only, per the brief. Short version: Argo CD pulls the desired state from a GitOps repository (one instance for dev and QA, one for prod), images are built once and promoted by PRs that bump the tag per environment, and rollback is a git revert.
+Interview discussion only, per the brief. Short version: Argo CD pulls the desired state from a GitOps repository (one instance for dev and QA, one for prod), images are built once and promoted by PRs that bump the tag per environment, and rollback is a git revert in the GitOps repo or a custom CI/manual change to set the previous/older stable prod version of the image.
 
-**Disclaimer:** I will provide my answer based on a working implementation I already performed for a production-grade project across many environments. It's important for me to mention that the GitOps deployment strategies vary across companies and generally depends on the size of the project, components and company needs. It's possible that some parts can be switched with other tooling and implementation strategies to better suit the project's needs.
+**Disclaimer:** I provide my answers based on a working implementation I already performed for a production-grade project across multiple environments. GitOps deployment strategies vary across companies and generally depends on the size of the project, components and company needs. 
 
 ## Assumptions and design decisions
 
-While structuring the repo, I made additional assumtions, in addition to the assignment's brief. Based on these assumptions, I documented the design decisions throughout the implementation.
+Where the brief was unclear, I made assumptions and documented each design decision with its reason.
 
 See [ASSUMPTIONS.md](ASSUMPTIONS.md).
 
 
-## Next Steps
+## Next steps
 
 - CI for this repository: `terraform fmt -check`, `validate`, `tflint` and a security scanner on every PR; `plan` posted to the PR; `apply` per environment with approval for prod. Run shellcheck if shell scripts are added.
 - Implement the skeleton modules (`apim`, `storage`, `monitoring`) the same way as `secrets-config`.
