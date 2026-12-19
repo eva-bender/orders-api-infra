@@ -13,16 +13,16 @@ locals {
 # ---------------------------------------------------------------------------
 
 resource "azurerm_key_vault" "this" {
-  name                = "kv-${local.name}" # globally unique, 3-24 chars
+  name                = "kv-${local.name}"
   location            = var.location
   resource_group_name = var.resource_group_name
   tenant_id           = var.tenant_id
   sku_name            = "standard"
   tags                = var.tags
 
-  rbac_authorization_enabled    = true  # access via Azure RBAC roles, not legacy access policies
-  purge_protection_enabled      = true  # deleted vaults/secrets can't be purged early: protects against malicious or accidental loss
-  soft_delete_retention_days    = 90    # deleted secrets are recoverable for 90 days
+  rbac_authorization_enabled    = true # access via Azure RBAC roles, not legacy access policies
+  purge_protection_enabled      = true # protects against malicious or accidental deletion
+  soft_delete_retention_days    = 90
   public_network_access_enabled = false # reachable only through the private endpoint
 
   network_acls {
@@ -42,8 +42,8 @@ resource "azurerm_private_endpoint" "key_vault" {
   private_service_connection {
     name                           = "psc-kv-${local.name}"
     private_connection_resource_id = azurerm_key_vault.this.id
-    subresource_names              = ["vault"] # which part of the resource to connect to
-    is_manual_connection           = false     # same tenant: approved automatically
+    subresource_names              = ["vault"]
+    is_manual_connection           = false
   }
 
   private_dns_zone_group {
@@ -57,7 +57,7 @@ resource "azurerm_private_endpoint" "key_vault" {
 # ---------------------------------------------------------------------------
 
 resource "azurerm_app_configuration" "this" {
-  name                = "appcs-${local.name}" # globally unique
+  name                = "appcs-${local.name}"
   location            = var.location
   resource_group_name = var.resource_group_name
   sku                 = "standard" # free tier has no private endpoints and no SLA
@@ -65,8 +65,8 @@ resource "azurerm_app_configuration" "this" {
 
   local_auth_enabled         = false      # no access keys / connection strings: Entra ID + RBAC only
   public_network_access      = "Disabled" # reachable only through the private endpoint
-  purge_protection_enabled   = true       # deleted stores can't be purged early
-  soft_delete_retention_days = 7          # deleted stores are recoverable for 7 days (the maximum)
+  purge_protection_enabled   = true
+  soft_delete_retention_days = 7 # the maximum
 }
 
 # Private IP for the store inside the VNet, registered in the central privatelink DNS zone
@@ -105,9 +105,9 @@ resource "azurerm_user_assigned_identity" "workload" {
 resource "azurerm_federated_identity_credential" "workload" {
   name                      = "fic-aks-${var.kubernetes_namespace}-${var.service_account_name}"
   user_assigned_identity_id = azurerm_user_assigned_identity.workload.id
-  issuer                    = var.aks_oidc_issuer_url                                                         # who signs the token: this AKS cluster
-  subject                   = "system:serviceaccount:${var.kubernetes_namespace}:${var.service_account_name}" # for whom: orders/orders-api
-  audience                  = ["api://AzureADTokenExchange"]                                                  # what the token is for: exchange at Entra
+  issuer                    = var.aks_oidc_issuer_url
+  subject                   = "system:serviceaccount:${var.kubernetes_namespace}:${var.service_account_name}"
+  audience                  = ["api://AzureADTokenExchange"]
 }
 
 # ---------------------------------------------------------------------------

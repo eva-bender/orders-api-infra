@@ -1,17 +1,15 @@
 terraform {
-  # Terraform CLI version: >= 1.17 and < 2.0 (floor = version tested: 1.17.3)
   required_version = "~> 1.17"
 
   required_providers {
-    # Azure resources (Key Vault, identities, APIM, role assignments)
     azurerm = {
       source  = "hashicorp/azurerm"
-      version = "~> 5.16" # >= 5.16, < 6.0; exact build pinned in .terraform.lock.hcl
+      version = "~> 5.16"
     }
-    # Entra ID objects (app registrations), used by the apim module
+    # Used by the apim module (app registrations)
     azuread = {
       source  = "hashicorp/azuread"
-      version = "~> 3.10" # >= 3.10, < 4.0
+      version = "~> 3.10"
     }
   }
 

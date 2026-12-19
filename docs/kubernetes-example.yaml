@@ -34,9 +34,9 @@ spec:
     metadata:
       labels:
         app: orders-api
-        azure.workload.identity/use: "true" # webhook injects AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_FEDERATED_TOKEN_FILE + the token
+        azure.workload.identity/use: "true"
     spec:
-      serviceAccountName: orders-api # must match the federated credential subject: system:serviceaccount:orders-api:orders-api
+      serviceAccountName: orders-api # must match the federated credential subject
       containers:
         - name: orders-api
           image: "<acr>.azurecr.io/orders-api:<tag>"
