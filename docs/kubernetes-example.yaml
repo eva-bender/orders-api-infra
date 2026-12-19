@@ -1,0 +1,45 @@
+# How the secrets-config outputs reach the Orders API pod.
+# In practice this lives in the app's Helm chart; the values come from `terraform output`
+# and are set per environment in the GitOps repo.
+
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: orders-api
+  namespace: orders-api
+  annotations:
+    azure.workload.identity/client-id: "<workload_identity_client_id>" # terraform output
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: orders-api-config
+  namespace: orders-api
+data:
+  # Not secret: reading the store requires the pod's identity
+  AppConfig__Endpoint: "<app_configuration_endpoint>" # terraform output
+  AppConfig__Label: "v1"                              # config schema version
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orders-api
+  namespace: orders-api
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: orders-api
+  template:
+    metadata:
+      labels:
+        app: orders-api
+        azure.workload.identity/use: "true" # webhook injects AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_FEDERATED_TOKEN_FILE + the token
+    spec:
+      serviceAccountName: orders-api # must match the federated credential subject: system:serviceaccount:orders-api:orders-api
+      containers:
+        - name: orders-api
+          image: "<acr>.azurecr.io/orders-api:<tag>"
+          envFrom:
+            - configMapRef:
+                name: orders-api-config

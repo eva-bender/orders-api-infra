@@ -48,3 +48,25 @@ variable "private_endpoint_subnet_id" {
   description = "Subnet for the Key Vault and App Configuration private endpoints."
   type        = string
 }
+
+variable "key_vault_private_dns_zone_id" {
+  description = "Resource ID of the privatelink.vaultcore.azure.net private DNS zone."
+  type        = string
+}
+
+variable "app_configuration_private_dns_zone_id" {
+  description = "Resource ID of the privatelink.azconfig.io private DNS zone."
+  type        = string
+}
+
+variable "secrets_officer_principal_ids" {
+  description = "Object IDs (groups or pipelines) allowed to set secret values in Key Vault."
+  type        = list(string)
+  default     = []
+}
+
+variable "config_writer_principal_ids" {
+  description = "Object IDs (e.g. the app's config pipeline) allowed to write App Configuration keys."
+  type        = list(string)
+  default     = []
+}

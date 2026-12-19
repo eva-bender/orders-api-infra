@@ -76,3 +76,27 @@ variable "partner_rate_limit_calls_per_minute" {
   description = "Per-partner call limit enforced by the APIM policy."
   type        = number
 }
+
+# Private DNS zones for private endpoints (central, shared by all environments)
+variable "key_vault_private_dns_zone_id" {
+  description = "Resource ID of the privatelink.vaultcore.azure.net private DNS zone."
+  type        = string
+}
+
+variable "app_configuration_private_dns_zone_id" {
+  description = "Resource ID of the privatelink.azconfig.io private DNS zone."
+  type        = string
+}
+
+# Who may WRITE secrets and config in this environment (the pod only reads)
+variable "secrets_officer_principal_ids" {
+  description = "Object IDs allowed to set secret values in this environment's Key Vault."
+  type        = list(string)
+  default     = []
+}
+
+variable "config_writer_principal_ids" {
+  description = "Object IDs allowed to write keys in this environment's App Configuration store."
+  type        = list(string)
+  default     = []
+}

@@ -22,7 +22,7 @@ locals {
   location = data.azurerm_kubernetes_cluster.this.location # same region as the pods
 
   # Kubernetes identity of the app: the same in every environment
-  kubernetes_namespace = "orders"
+  kubernetes_namespace = "orders-api"
   service_account_name = "orders-api"
 
   # Env tags last: merge() lets later maps win, so tfvars can't override these
@@ -58,6 +58,11 @@ module "secrets_config" {
   service_account_name       = local.service_account_name
   private_endpoint_subnet_id = data.azurerm_subnet.private_endpoints.id
   log_analytics_workspace_id = var.log_analytics_workspace_id
+
+  key_vault_private_dns_zone_id         = var.key_vault_private_dns_zone_id
+  app_configuration_private_dns_zone_id = var.app_configuration_private_dns_zone_id
+  secrets_officer_principal_ids         = var.secrets_officer_principal_ids
+  config_writer_principal_ids           = var.config_writer_principal_ids
 }
 
 module "apim" {
