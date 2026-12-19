@@ -41,11 +41,11 @@ resource "azurerm_resource_group" "this" {
 }
 
 # ---------------------------------------------------------------------------
-# Modules (local paths while building; switched to versioned git refs later)
+# Modules: pinned to version tags. Promote a module change by bumping its ref: dev, then QA, then prod.
 # ---------------------------------------------------------------------------
 
 module "secrets_config" {
-  source = "../../modules/secrets-config"
+  source = "git::https://github.com/eva-bender/orders-api-infra.git//modules/secrets-config?ref=secrets-config/v1.0.0"
 
   environment         = var.environment
   location            = local.location
@@ -66,7 +66,7 @@ module "secrets_config" {
 }
 
 module "apim" {
-  source = "../../modules/apim"
+  source = "git::https://github.com/eva-bender/orders-api-infra.git//modules/apim?ref=apim/v0.1.0"
 
   environment         = var.environment
   location            = local.location
@@ -82,7 +82,7 @@ module "apim" {
 }
 
 module "storage" {
-  source = "../../modules/storage"
+  source = "git::https://github.com/eva-bender/orders-api-infra.git//modules/storage?ref=storage/v0.1.0"
 
   environment         = var.environment
   location            = local.location
@@ -96,7 +96,7 @@ module "storage" {
 }
 
 module "monitoring" {
-  source = "../../modules/monitoring"
+  source = "git::https://github.com/eva-bender/orders-api-infra.git//modules/monitoring?ref=monitoring/v0.1.0"
 
   environment         = var.environment
   location            = local.location

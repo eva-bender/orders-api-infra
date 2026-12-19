@@ -25,6 +25,7 @@ Deliberate choices, each with the reason.
 
 - One folder per environment instead of Terraform workspaces: separate subscriptions and credentials per environment, and the target environment is visible in the file path and in every PR diff.
 - Modules live in this repo and are versioned with per-module git tags (`secrets-config/v1.0.0`); environments pin a version, so module changes are promoted dev -> QA -> prod. In production, modules would live in a shared modules repo or a private registry.
+- Environments call modules through pinned git tags, e.g. `source = "git::https://github.com/eva-bender/orders-api-infra.git//modules/secrets-config?ref=secrets-config/v1.0.0"`, never local paths or branches: a module change reaches an environment only when its ref is bumped, so it is promoted dev -> QA -> prod one PR at a time, and a rollback is reverting the ref. `terraform init` therefore needs read access to this repository.
 - Key Vault uses the Azure RBAC permission model, not legacy access policies.
 - Secret values are never set through Terraform (state stores them in plaintext); Terraform creates the vault and access, values are set out-of-band.
 - Per-environment `terraform.tfvars` files are committed because they contain only non-secret values.
