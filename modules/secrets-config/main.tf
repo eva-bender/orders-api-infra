@@ -151,5 +151,34 @@ resource "azurerm_role_assignment" "config_writers" {
   principal_id         = each.value
 }
 
-# resource "azurerm_monitor_diagnostic_setting" "key_vault"            # audit logs (who read which secret) -> Log Analytics
-# resource "azurerm_monitor_diagnostic_setting" "app_configuration"    # audit logs -> Log Analytics
+# ---------------------------------------------------------------------------
+# Audit logs: who read or changed which secret / config key -> shared Log Analytics
+# ---------------------------------------------------------------------------
+
+resource "azurerm_monitor_diagnostic_setting" "key_vault" {
+  name                       = "diag-to-log-analytics"
+  target_resource_id         = azurerm_key_vault.this.id
+  log_analytics_workspace_id = var.log_analytics_workspace_id
+
+  enabled_log {
+    category_group = "audit" # every read/write of secrets, with the caller's identity
+  }
+
+  enabled_metric {
+    category = "AllMetrics"
+  }
+}
+
+resource "azurerm_monitor_diagnostic_setting" "app_configuration" {
+  name                       = "diag-to-log-analytics"
+  target_resource_id         = azurerm_app_configuration.this.id
+  log_analytics_workspace_id = var.log_analytics_workspace_id
+
+  enabled_log {
+    category_group = "audit"
+  }
+
+  enabled_metric {
+    category = "AllMetrics"
+  }
+}
