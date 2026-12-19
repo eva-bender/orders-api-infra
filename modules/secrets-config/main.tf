@@ -92,8 +92,26 @@ resource "azurerm_private_endpoint" "app_configuration" {
     private_dns_zone_ids = [var.app_configuration_private_dns_zone_id]
   }
 }
-# resource "azurerm_user_assigned_identity" "workload"                 # the Orders API pod's identity
-# resource "azurerm_federated_identity_credential" "workload"          # trust: AKS OIDC issuer + system:serviceaccount:<ns>:<sa>
+
+# ---------------------------------------------------------------------------
+# Workload Identity: the Orders API pod's Azure identity, trusted via the AKS OIDC issuer
+# ---------------------------------------------------------------------------
+
+resource "azurerm_user_assigned_identity" "workload" {
+  name                = "id-${local.name}"
+  location            = var.location
+  resource_group_name = var.resource_group_name
+  tags                = var.tags
+}
+
+# Entra trusts tokens the AKS cluster issues for this one service account
+resource "azurerm_federated_identity_credential" "workload" {
+  name                      = "fic-aks-${var.kubernetes_namespace}-${var.service_account_name}"
+  user_assigned_identity_id = azurerm_user_assigned_identity.workload.id
+  issuer                    = var.aks_oidc_issuer_url                                                         # who signs the token: this AKS cluster
+  subject                   = "system:serviceaccount:${var.kubernetes_namespace}:${var.service_account_name}" # for whom: orders/orders-api
+  audience                  = ["api://AzureADTokenExchange"]                                                  # what the token is for: exchange at Entra
+}
 # resource "azurerm_role_assignment" "workload_app_config_reader"      # pod identity: App Configuration Data Reader
 # resource "azurerm_role_assignment" "workload_secrets_user"           # pod identity: Key Vault Secrets User (the SDK resolves KV references)
 # resource "azurerm_monitor_diagnostic_setting" "key_vault"            # audit logs (who read which secret) -> Log Analytics
